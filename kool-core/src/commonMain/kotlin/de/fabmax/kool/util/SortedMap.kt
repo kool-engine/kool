@@ -130,6 +130,11 @@ open class SortedMap<K: Any, V> : MutableMap<K, V> {
     private fun cmp(a: K, b: K): Int = (a as Comparable<K>).compareTo(b)
 
     private data class KeyValue<K, V>(override val key: K, override var value: V) : MutableMap.MutableEntry<K, V> {
+        override fun equals(other: Any?): Boolean =
+            other is Map.Entry<*, *> && key == other.key && value == other.value
+
+        override fun hashCode(): Int = key.hashCode() xor value.hashCode()
+
         override fun setValue(newValue: V): V {
             val prev = value
             value = newValue

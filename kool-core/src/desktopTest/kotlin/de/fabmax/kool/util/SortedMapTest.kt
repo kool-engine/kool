@@ -7,6 +7,17 @@ import kotlin.test.assertTrue
 class SortedMapTest {
 
     @Test
+    fun `entries compare by key and value across map implementations`() {
+        val map = makeMap(1 to 5)
+        val other = mutableMapOf(1 to 5).entries.single()
+
+        assertEquals(map.firstEntry(), other)
+        assertEquals(other.hashCode(), map.firstEntry().hashCode())
+        assertTrue(map.entries.remove(other))
+        assertTrue(map.isEmpty())
+    }
+
+    @Test
     fun `test insertion`() {
         val map = SortedMap<Int, Int>()
 
