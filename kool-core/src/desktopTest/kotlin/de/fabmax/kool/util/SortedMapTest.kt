@@ -7,6 +7,40 @@ import kotlin.test.assertTrue
 class SortedMapTest {
 
     @Test
+    fun `removing through a saved values view uses the current key order`() {
+        val map = makeMap(2 to 20)
+        val values = map.values
+        map[1] = 10
+
+        assertTrue(values.remove(20))
+        assertEquals(10, map[1])
+        assertEquals(null, map[2])
+    }
+
+    @Test
+    fun `views track insertions and changes made through entries`() {
+        val map = makeMap(2 to 20)
+        val keys = map.keys
+        val entries = map.entries
+        val values = map.values
+
+        map[1] = 10
+        assertEquals(listOf(1, 2), keys.toList())
+        assertEquals(10, entries.first().setValue(12))
+        assertEquals(listOf(12, 20), values.toList())
+        assertTrue(entries.remove(map.firstEntry()))
+        assertEquals(listOf(2), keys.toList())
+    }
+
+    @Test
+    fun `values removeAll removes every matching entry`() {
+        val map = makeMap(1 to 5, 2 to 6, 3 to 5)
+
+        assertTrue(map.values.removeAll(setOf(5)))
+        assertEquals(listOf(2), map.keys.toList())
+    }
+
+    @Test
     fun `entries compare by key and value across map implementations`() {
         val map = makeMap(1 to 5)
         val other = mutableMapOf(1 to 5).entries.single()
