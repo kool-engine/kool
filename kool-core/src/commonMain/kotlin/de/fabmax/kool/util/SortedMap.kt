@@ -3,15 +3,10 @@ package de.fabmax.kool.util
 /**
  * Naive implementation of a sorted map. Look-up has log(n) complexity, insertion and removal have linear complexity.
  */
-open class SortedMap<K: Any, V> : MutableMap<K, V> {
+open class SortedMap<K: Any, V> : AbstractMutableMap<K, V>() {
     private val elements = mutableListOf<MutableMap.MutableEntry<K, V>>()
 
-    override val keys: MutableSet<K>
-        get() = KeysView(LinkedHashSet<K>().apply { addAll(elements.map { it.key }) })
-    override val values: MutableCollection<V>
-        get() = ValuesView(elements.map { it.value }.toMutableList())
-    override val entries: MutableSet<MutableMap.MutableEntry<K, V>>
-        get() = EntriesView(LinkedHashSet<MutableMap.MutableEntry<K, V>>().apply { addAll(elements) })
+    override val entries: MutableSet<MutableMap.MutableEntry<K, V>> = EntriesView()
 
     override fun put(key: K, value: V): V? {
         val insertI = indexOfKeyGreaterEqual(key)
@@ -142,131 +137,14 @@ open class SortedMap<K: Any, V> : MutableMap<K, V> {
         }
     }
 
-    private inner class KeysView(val keys: MutableSet<K>) : Set<K> by keys, MutableSet<K> {
-        override fun add(element: K): Boolean =
-            throw UnsupportedOperationException("Adding elements to key set is not allowed")
+    private inner class EntriesView : AbstractMutableSet<MutableMap.MutableEntry<K, V>>() {
+        override val size: Int get() = elements.size
 
-        override fun addAll(elements: Collection<K>): Boolean =
-            throw UnsupportedOperationException("Adding elements to key set is not allowed")
+        override fun iterator(): MutableIterator<MutableMap.MutableEntry<K, V>> = elements.iterator()
 
-        override fun remove(element: K): Boolean {
-            this@SortedMap.remove(element)
-            return keys.remove(element)
-        }
-
-        override fun removeAll(elements: Collection<K>): Boolean {
-            elements.forEach { this@SortedMap.remove(it) }
-            return keys.removeAll(elements)
-        }
-
-        override fun retainAll(elements: Collection<K>): Boolean {
-            return removeAll(keys - elements)
-        }
-
-        override fun clear() {
-            this@SortedMap.clear()
-            keys.clear()
-        }
-
-        override fun iterator(): MutableIterator<K> {
-            return ObservingIterator(keys.iterator()) { key, _ ->
-                key?.let { this@SortedMap.remove(it) }
-            }
-        }
-    }
-
-    private inner class ValuesView(val values: MutableList<V>) : Collection<V> by values, MutableCollection<V> {
-        override fun add(element: V): Boolean =
-            throw UnsupportedOperationException("Adding elements to value collection is not allowed")
-
-        override fun addAll(elements: Collection<V>): Boolean =
-            throw UnsupportedOperationException("Adding elements to value collection is not allowed")
-
-        override fun clear() {
-            this@SortedMap.clear()
-            values.clear()
-        }
-
-        override fun iterator(): MutableIterator<V> {
-            return ObservingIterator(values.iterator()) { _, i ->
-                elements.removeAt(i)
-            }
-        }
-
-        override fun remove(element: V): Boolean {
-            val removeIdx = values.indexOf(element)
-            if (removeIdx >= 0) {
-                values.removeAt(removeIdx)
-                elements.removeAt(removeIdx)
-                return true
-            }
-            return false
-        }
-
-        override fun removeAll(elements: Collection<V>): Boolean {
-            val sizeBefore = values.size
-            elements.forEach { remove(it) }
-            return values.size < sizeBefore
-        }
-
-        override fun retainAll(elements: Collection<V>): Boolean {
-            return removeAll(values - elements)
-        }
-    }
-
-    private inner class EntriesView(val entries: MutableSet<MutableMap.MutableEntry<K, V>>) :
-        Set<MutableMap.MutableEntry<K, V>> by entries, MutableSet<MutableMap.MutableEntry<K, V>>
-    {
         override fun add(element: MutableMap.MutableEntry<K, V>): Boolean =
             throw UnsupportedOperationException("Adding elements to entry set is not allowed")
 
-        override fun addAll(elements: Collection<MutableMap.MutableEntry<K, V>>): Boolean =
-            throw UnsupportedOperationException("Adding elements to entry set is not allowed")
-
-        override fun remove(element: MutableMap.MutableEntry<K, V>): Boolean {
-            return if (entries.remove(element)) {
-                this@SortedMap.remove(element.key)
-                true
-            } else {
-                false
-            }
-        }
-
-        override fun removeAll(elements: Collection<MutableMap.MutableEntry<K, V>>): Boolean {
-            val sizeBefore = size
-            elements.forEach { remove(it) }
-            return size < sizeBefore
-        }
-
-        override fun retainAll(elements: Collection<MutableMap.MutableEntry<K, V>>): Boolean {
-            return removeAll(entries - elements)
-        }
-
-        override fun clear() {
-            this@SortedMap.clear()
-            entries.clear()
-        }
-
-        override fun iterator(): MutableIterator<MutableMap.MutableEntry<K, V>> {
-            return ObservingIterator(entries.iterator()) { entry, _ ->
-                entry?.let { this@SortedMap.remove(it.key) }
-            }
-        }
-    }
-
-    private class ObservingIterator<T>(val it: MutableIterator<T>, val removeCallback: (T?, Int) -> Unit) : MutableIterator<T> by it {
-        private var elem: T? = null
-        private var removeIdx = -1
-
-        override fun next(): T {
-            removeIdx++
-            return it.next().also { elem = it }
-        }
-
-        override fun remove() {
-            it.remove()
-            removeCallback(elem, removeIdx)
-            removeIdx--
-        }
+        override fun clear() = this@SortedMap.clear()
     }
 }
